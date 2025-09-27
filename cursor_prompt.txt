@@ -1,0 +1,97 @@
+# Cursor Prompt for Hybrid Inventory Bot (Heroku + Local Ollama)
+
+## Project Overview
+Convert my existing local Streamlit inventory bot into a web-based application deployed on Heroku, with Ollama (TinyLlama) hosted locally on my Dell Latitude 5320 (16GB RAM, Intel Iris Xe). The bot should use a hybrid intelligence system: route data-related questions to RAG (using store Excel files) and strategy-related questions to TinyLlama with business templates. Include a user-friendly interface for store owners to upload Excel files and interact with the bot.
+
+- **Hardware**: Dell Latitude 5320 (16GB RAM, 512GB SSD, no dedicated GPU)
+
+## Requirements
+1. **Hybrid Intelligence System**:
+   - **Question Classifier**: Detect "data" (stock, price, margin) vs. "strategy" (profit, negotiation, marketing) questions
+   - **RAG Path**: Use LangChain to query Excel data for data questions
+   - **Strategy Path**: Use TinyLlama + 3 business templates (profit maximization, supplier negotiation, holiday planning) for strategy questions
+   - **Fallback**: Friendly response for general questions (e.g., "Good morning!" → "Morning! Your inventory’s ready—ask me anything!")
+
+4. **User Interface**:
+   - Streamlit dashboard with:
+     - File uploader for Excel/CSV
+     - Chat interface for bot interaction
+     - Sidebar with store stats (e.g., low stock count, top category)
+   - Store-specific data isolation (e.g., store1.xlsx vs store2.xlsx)
+5. **Performance**:
+   - Response time: <5 seconds for data queries, <8 seconds for strategy
+   - Handle 1-5 concurrent users initially
+6. **Security**:
+
+## Tasks for Cursor
+1. **Update the app file for Hybrid Logic**:
+   - Add question classifier function:
+     ```python
+     def classify_question(question):
+         data_keywords = ["stock", "inventory", "quantity", "price", "margin", "sales"]
+         strategy_keywords = ["increase", "strategy", "profit", "negotiation", "marketing", "holiday"]
+         if any(word in question.lower() for word in data_keywords):
+             return "data_query"
+         elif any(word in question.lower() for word in strategy_keywords):
+             return "strategy_query"
+         else:
+             return "general"
+     ```
+   - Add business context:
+     ```python
+     business_context = """
+     You are a retail strategy consultant for {store_name}.
+     Key facts:
+     - Current month: September 2025
+     - Store type: General retail (Electronics, Clothing focus)
+     - Goal: Increase profit margins from 28% to 35% by Q4
+     Use this context plus inventory data to provide actionable advice.
+     """
+     ```
+   - Add 3 business templates:
+     - **Profit Maximization**:
+       ```
+       Based on your {top_category} ({top_margin}%), bundle with {low_margin_item} for {bundle_price} ({bundle_margin}% margin).
+       Example: Bundle {top_item} with {complementary_item} to increase sales {projected_lift}%.
+       ```
+     - **Supplier Negotiation**:
+       ```
+       Your {supplier_name} spend: ${total_spend}. Request {discount_pct}% discount + Net {terms} terms to save ${savings}/year.
+       ```
+     - **Holiday Planning**:
+       ```
+       Holiday prep: Focus on {top_category} ({stock_level} units). Industry data suggests {multiplier}x sales lift. Promote {top_item} with {promotion_type}.
+       ```
+   - Route questions:
+     - Data: Use existing RAG (LangChain + Excel)
+     - Strategy: Combine business_context + template + inventory summary → TinyLlama
+     - General: Friendly response (e.g., "Morning! Your {top_category} is trending—any strategy questions today?")
+4. **Streamlit Interface**:
+   - Add file uploader:
+
+5. ** Proper Directory Structure**:
+
+## Instructions for Cursor
+1. Open `app file` and integrate the hybrid logic (classifier, business context, 3 templates).
+3. Update `requirements.txt` with specified dependencies.
+5. Design Streamlit UI with file uploader, chat interface, and sidebar stats.
+6. Test locally with `streamlit run app file`.
+7. Provide deployment steps for Heroku and ngrok setup.
+
+## Testing Plan
+
+## Deliverables
+- Updated `inventory_bot.py` with hybrid logic and UI
+- New files: `Procfile`, `setup.sh`
+- Updated `requirements.txt`
+- Step-by-step deployment guide for both options:
+  1. Install Heroku CLI
+  2. Run `heroku create`
+  3. Set `OLLAMA_URL` from ngrok
+  4. Push code: `git push heroku main`
+  5. Test app at Heroku URL
+
+1.Create GitHub repo with your inventory_bot.py
+2.Deploy to Streamlit Cloud (connect GitHub → Deploy)
+3.Create 5 store folders: inventories/store1.xlsx, etc.
+4.Give each beta user their unique link

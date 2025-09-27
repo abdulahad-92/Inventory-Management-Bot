@@ -1,0 +1,121 @@
+# Instructions for Building the Store Inventory Bot in Cursor
+
+These instructions guide you through creating a store inventory management bot using Cursor, running on your Dell Latitude 5320 with Ollama, LangChain, and Streamlit. Follow each step to set up, code, and test the bot. The bot analyzes an Excel file (inventory.xlsx), provides insights, alerts, and a web interface, and supports natural language que
+es.
+
+## Prerequisites
+- **Hardware**: Dell Latitude 5320 (i5 11th Gen, 16GB RAM, 512GB SSD).
+- **Software**:
+  - Python 3.10+ installed (verify: `python --version` in Command Prompt).
+  - Ollama installed (verify: `ollama --version`).
+  - Cursor with Pro trial activated (cursor.sh).
+  - Git installed (optional, for cloning repositories).
+- **Project Folder**: Create `C:\AIChatbot` and open it in Cursor (`File > Open Folder`).
+
+## Step 1: Set Up the Excel File
+1. Open Microsoft Excel (or LibreOffice) and create `inventory.xlsx` in `C:\AIChatbot`.
+2. Add these columns and sample data:
+   ```
+   Item_ID,Item_Name,Category,Quantity,Price,Last_Restock,Last_Sale,Sales_Last_Week
+   1,Laptop,Electronics,5,800,2025-09-01,2025-09-17,2
+   2,T-Shirt,Clothing,20,15,2025-08-15,2025-09-16,10
+   3,Headphones,Electronics,3,50,2025-09-10,2025-09-15,1
+   4,Jeans,Clothing,8,40,2025-08-20,2025-09-17,5
+   ```
+3. Save the file.
+
+## Step 2: Install Dependencies
+1. Open Command Prompt and navigate to `C:\AIChatbot`:
+   ```
+   cd C:\AIChatbot
+   ```
+2. Install libraries:
+   ```
+   pip install pandas openpyxl streamlit langchain langchain-community langchain-ollama chromadb sentence-transformers reportlab
+   ```
+3. Verify Ollama is running:
+   ```
+   ollama serve
+   ```
+4. Ensure Mistral-7B is available (if not, run `ollama pull mistral`):
+   ```
+   ollama list
+   ```
+
+## Step 3: Create the Bot Script
+1. In Cursor, create a new file: `File > New File`, name it `inventory_bot.py`, and save in `C:\AIChatbot`.
+2. Paste the following prompt at the top of the editor to guide Cursor’s AI:
+   ```
+   [Insert the Cursor Prompt from above]
+   ```
+3. Press `Tab` to accept Cursor’s code suggestions. It should generate a script with:
+   - Pandas for Excel processing.
+   - LangChain with Ollama (Mistral-7B) for queries.
+   - Streamlit for the web interface.
+   - Functions for analysis, alerts, and PDF generation.
+4. If Cursor misses parts, highlight the section and press `Ctrl + K` to ask, “Complete this based on the prompt.”
+5. Save the file (`Ctrl + S`).
+
+## Step 4: Create requirements.txt
+1. In Cursor, create `requirements.txt` in `C:\AIChatbot`.
+2. Add:
+   ```
+   pandas
+   openpyxl
+   streamlit
+   langchain
+   langchain-community
+   langchain-ollama
+   chromadb
+   sentence-transformers
+   reportlab
+   ```
+3. Save the file.
+4. Install dependencies:
+   ```
+   pip install -r requirements.txt
+   ```
+
+## Step 5: Run and Test the Bot
+1. Ensure Ollama is running (`ollama serve` in a separate Command Prompt).
+2. In Cursor’s terminal (`Terminal > New Terminal`), navigate to `C:\AIChatbot`:
+   ```
+   cd C:\AIChatbot
+   ```
+3. Run the script:
+   ```
+   python inventory_bot.py
+   ```
+4. A browser should open at `http://localhost:8501`. Test the following:
+   - **Insights**: Check low stock, top sellers, category summary, and price suggestions.
+   - **Alerts**: Verify low stock (e.g., Headphones) and overdue restocks (e.g., T-Shirt, Jeans).
+   - **Chart**: Confirm the bar chart shows Sales_Last_Week.
+   - **Queries**: Ask “Which items are low in stock?” or “What are my top sellers?”
+   - **PDF Report**: Click the “Generate PDF Report” button to download `report.pdf`.
+   - **File Upload**: Upload a new `inventory.xlsx` to update the analysis.
+5. Debug errors using Cursor:
+   - Highlight errors and press `Ctrl + K` to ask, “Fix this error: [paste error].”
+   - Common issues:
+     - Missing `inventory.xlsx`: Ensure it’s in `C:\AIChatbot` with correct columns.
+     - Ollama not running: Run `ollama serve`.
+     - Library errors: Reinstall dependencies.
+
+## Step 6: Enhance the Bot
+Use Cursor to add features by typing prompts like:
+- “Add a sales forecasting function to predict next month’s sales based on Sales_Last_Week * 1.2.”
+- “Style the Streamlit app with a custom logo and vibrant colors.”
+- “Add a button to export the category summary as a CSV file.”
+Highlight relevant code and press `Ctrl + K` to refine or debug.
+
+## Step 7: Tips for Success
+- **Learn with Cursor**: Highlight any line and press `Ctrl + K` to ask, “What does this do?” to understand the code.
+- **Test Iteratively**: Update `inventory.xlsx` with new data (e.g., Quantity = 2 for an item) to test alerts.
+- **Explore LangChain**: Read LangChain docs (langchain.com) for advanced features like agents.
+- **Monetize**: Offer this bot to local store owners for $500–$2,000 or host it as a SaaS on Heroku.
+
+## Troubleshooting
+- **Slow Performance**: CPU-based inference is slower without a GPU. Stick to Mistral-7B or try Phi-3 (`ollama pull phi3`).
+- **File Errors**: Ensure `inventory.xlsx` has the exact column names specified.
+- **Streamlit Issues**: If the app doesn’t load, check the port (`http://localhost:8501`) or restart Cursor.
+
+This bot is a foundation for a valuable tool. Experiment, ask Cursor for help, and reach out for more features or guidance!

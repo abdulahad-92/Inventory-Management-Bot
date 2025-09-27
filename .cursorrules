@@ -1,0 +1,66 @@
+# Cursor Rules for Enhanced Inventory Bot
+
+## Project Context
+This is a hybrid AI inventory management system with:
+- Streamlit frontend
+- LangChain RAG for data queries
+- TinyLlama for strategy questions
+- Multi-store support
+- Heroku deployment
+
+## Coding Standards
+- Use type hints for all functions
+- Follow PEP 8 style guide
+- Create modular, testable code
+- Document all public methods
+- Use dataclasses for data structures
+
+## Architecture Patterns
+- Separate concerns into modules
+- Use dependency injection
+- Implement proper error handling
+- Add comprehensive logging
+- Write unit tests for each module
+
+## File Organization
+- Keep modules under 300 lines
+- Use descriptive names
+- Group related functionality
+- Maintain clear import structure
+
+## Module Structure
+- `src/core/`: Core business logic (classifiers, routers)
+- `src/data/`: Data handling (RAG, processors, store management)
+- `src/ai/`: AI integrations (Ollama, strategy engines)
+- `src/ui/`: User interface components
+- `src/utils/`: Utilities and configuration
+
+## Naming Conventions
+- Classes: PascalCase (e.g., `QuestionClassifier`)
+- Functions: snake_case (e.g., `classify_question`)
+- Constants: UPPER_SNAKE_CASE (e.g., `DEFAULT_TIMEOUT`)
+- Files: snake_case (e.g., `question_classifier.py`)
+
+## Error Handling
+- Use specific exception types
+- Log errors with context
+- Provide user-friendly error messages
+- Implement graceful fallbacks
+
+## Testing Requirements
+- Unit tests for each module
+- Integration tests for workflows
+- Mock external dependencies
+- Test edge cases and error conditions
+
+## Performance Guidelines
+- Cache expensive operations
+- Use async/await for I/O operations
+- Implement connection pooling
+- Monitor response times
+
+## Security Considerations
+- Validate all inputs
+- Sanitize user data
+- Implement rate limiting
+- Secure file uploads
