@@ -627,12 +627,13 @@ class EnhancedInventoryBot:
                 st.error("❌ Vector store not initialized")
                 return False
             
-            # Initialize Ollama LLM with optimized settings
+            # Initialize Ollama LLM with deterministic, grounded settings
             llm = OllamaLLM(
                 model="tinyllama",
-                temperature=0.1,
+                temperature=0.0,
                 top_p=0.9,
-                num_predict=150
+                num_predict=220,
+                timeout=6
             )
             
             # Create memory
@@ -642,23 +643,25 @@ class EnhancedInventoryBot:
                 output_key="answer"
             )
             
-            # Enhanced prompt template with business intelligence focus
+            # Grounded prompt: ONLY answer from the provided context, otherwise say you don't know
             prompt_template = """
-            You are an expert retail business analyst for Rising Stars store. Answer the user's question directly using the provided inventory data.
-            
-            INVENTORY DATA: {context}
-            
-            QUESTION: {question}
-            
-            RULES:
-            1. Answer the EXACT question asked - be specific and direct
-            2. Use actual item names, numbers, and data from the inventory
-            3. For "top-selling electronics": List the actual electronics items with highest sales
-            4. For "profit optimization": Calculate margins and suggest specific items to focus on
-            5. For "purchasing priorities": Rank items by actual demand and profit data
-            6. Always include specific numbers, item names, and actionable recommendations
-            
-            ANSWER:"""
+You are an inventory business analyst. Answer STRICTLY using the provided inventory context.
+If the answer is not directly supported by the context, say: "I don't know based on the current data." Do NOT fabricate.
+
+Context (inventory excerpts):
+{context}
+
+User question:
+{question}
+
+Instructions:
+- Cite item names and numbers exactly as shown in the context.
+- Prefer concise bullets. Include concrete quantities, categories, prices when present.
+- If relevant, add 1-2 short, practical recommendations.
+- If context is insufficient, clearly say you don't know.
+
+Answer:
+"""
             
             PROMPT = PromptTemplate(
                 template=prompt_template,
@@ -668,7 +671,7 @@ class EnhancedInventoryBot:
             # Create retrieval chain
             self.qa_chain = ConversationalRetrievalChain.from_llm(
                 llm=llm,
-                retriever=self.vectorstore.as_retriever(search_kwargs={"k": 3}),
+                retriever=self.vectorstore.as_retriever(search_kwargs={"k": 5}),
                 memory=memory,
                 combine_docs_chain_kwargs={"prompt": PROMPT},
                 return_source_documents=True
@@ -694,7 +697,10 @@ class EnhancedInventoryBot:
         
         # Handle specific business intelligence questions directly
         question_lower = question.lower()
-        
+        # Deterministic handlers take precedence to ensure factual answers
+        if any(k in question_lower for k in ["top selling", "best selling", "bestselling", "top sellers", "most sold"]):
+            return self._get_top_selling_items()
+
         if "top-selling electronics" in question_lower or "top selling electronics" in question_lower:
             return self._get_top_selling_electronics()
         elif "how can we earn more profits" in question_lower or "profit optimization" in question_lower:
@@ -735,6 +741,36 @@ class EnhancedInventoryBot:
                 except Exception:
                     return f"❌ Error processing query: {str(e)}"
 
+    def _get_top_selling_items(self):
+        """Compute top selling items from available sales signals="""
+        if self.df is None or self.df.empty:
+            return "No data loaded. Please upload inventory data first."
+        product_col = 'Item_Name' if 'Item_Name' in self.df.columns else ('Product' if 'Product' in self.df.columns else ('Item' if 'Item' in self.df.columns else None))
+        if product_col is None:
+            return "Item name column not found. Expected one of: Item_Name, Product, Item."
+        # Preferred sales columns
+        sales_cols = [c for c in ['Units_Sold','units_sold','Quantity_Sold','quantity_sold','Sales','sales'] if c in self.df.columns]
+        metric_col = None
+        if sales_cols:
+            metric_col = sales_cols[0]
+        elif 'Quantity' in self.df.columns:
+            metric_col = 'Quantity'
+        elif 'Price' in self.df.columns:
+            metric_col = 'Price'
+        else:
+            return "Sales metrics not found in data to determine top sellers."
+        data = self.df[[product_col, metric_col]].dropna()
+        data = data.groupby(product_col, as_index=False)[metric_col].sum().sort_values(metric_col, ascending=False).head(5)
+        lines = ["🏆 Top Selling Items:"]
+        for _, row in data.iterrows():
+            val = row[metric_col]
+            try:
+                val_fmt = f"{val:,.0f}" if isinstance(val, (int,float)) else str(val)
+            except Exception:
+                val_fmt = str(val)
+            lines.append(f"- {row[product_col]} — {metric_col}: {val_fmt}")
+        return "\n".join(lines)
+
     def _is_general_chat(self, text):
         """Detect small talk or generic questions not tied to inventory data"""
         t = text.lower().strip()
@@ -765,7 +801,7 @@ class EnhancedInventoryBot:
 
         # If Ollama is available, generate a short helpful reply
         try:
-            llm = OllamaLLM(model="tinyllama", temperature=0.3, top_p=0.9, num_predict=120)
+            llm = OllamaLLM(model="tinyllama", temperature=0.3, top_p=0.9, num_predict=80, timeout=3)
             system_hint = (
                 "You are 'Rising Stars' assistant. Be concise, friendly, and helpful. If the question is business-analytics related,"
                 " guide the user toward analyzing inventory, but do not fabricate data."
